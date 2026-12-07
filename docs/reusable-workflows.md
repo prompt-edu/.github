@@ -2,10 +2,10 @@
 
 > This guide explains the reusable GitHub Actions workflows in this repository and how a repository adopts them. For the commit format itself, see [Conventional Commits](../CONTRIBUTING.md#conventional-commits).
 
-| Workflow                                            | Purpose                                                    | Used by                                             |
-| --------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| [`pr-title.yml`](../.github/workflows/pr-title.yml) | Checks that the PR title follows Conventional Commits      | prompt, prompt-lib, prompt-shared-state, prompt-sdk |
-| [`release.yml`](../.github/workflows/release.yml)   | Runs semantic-release with the release GitHub App          | prompt-lib, prompt-shared-state, prompt-sdk         |
+| Workflow                                            | Purpose                                                    | Used by                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| [`pr-title.yml`](../.github/workflows/pr-title.yml) | Checks that the PR title follows Conventional Commits      | prompt, prompt-lib, prompt-shared-state, prompt-sdk, .github |
+| [`release.yml`](../.github/workflows/release.yml)   | Runs semantic-release with the release GitHub App          | prompt-lib, prompt-shared-state, prompt-sdk, .github         |
 
 Other repositories, e.g. prompt-intro-course, can adopt them the same way.
 
@@ -26,17 +26,31 @@ Release notes live in the GitHub releases only; there is no `CHANGELOG.md`.
 
 ## Versioning of the Workflows
 
-Callers reference the workflows by branch:
+Callers pin a release tag of this repository, not a branch:
 
 ```yaml
-uses: prompt-edu/.github/.github/workflows/release.yml@main
+uses: prompt-edu/.github/.github/workflows/release.yml@v0.0.1
 ```
 
-This means **every change merged to `main` here rolls out to all callers immediately**, with their next workflow run. When changing a workflow:
+Use the [latest release](https://github.com/prompt-edu/.github/releases/latest). Renovate keeps the tag current: it opens a PR in the calling repository when this repository has a new release. So a change merged here reaches a caller only when that caller merges the Renovate PR. Do not use `@main`: every merge here would then reach all callers at once.
 
-- Keep it backward compatible: do not rename or remove inputs or secrets, and give new inputs a default that keeps today's behavior.
+### How This Repository Releases Itself
+
+This repository releases itself with its own `release.yml`, see [`self-release.yml`](../.github/workflows/self-release.yml) and [`.releaserc.json`](../.releaserc.json). It works as described in [How Releases Work](#how-releases-work): the Conventional Commit title of each merged PR decides the next version. A release pushes a new `vX.Y.Z` tag and creates a GitHub release. There is no npm publish and no commit back to `main`.
+
+Here the workflows are the product, so choose the PR type by what callers get:
+
+- `feat`: a new input or a new workflow (minor release).
+- `fix`: a bug fix in a reusable workflow, or a tool version bump that callers should get (patch release).
+- `feat!` or `fix!`: a change that breaks callers, e.g. a renamed or removed input or secret (major release).
+- `ci`: a change to this repository's own CI only (`lint-workflows.yml`, `pr-title-check.yml`, `self-release.yml`). No release.
+- `docs`: documentation only. No release.
+
+When changing a workflow:
+
+- Keep it backward compatible where you can: do not rename or remove inputs or secrets, and give new inputs a default that keeps today's behavior.
 - Test the change before merging, e.g. by pointing a caller's branch at your branch (`@your-branch`) in a test PR.
-- actionlint and the PR title check run on every PR in this repository.
+- actionlint and the PR title check run on every PR in this repository. This repository calls its reusable workflows by local path (`./.github/workflows/...`), so a PR runs its own version of them.
 
 ---
 
@@ -126,7 +140,7 @@ jobs:
   release:
     needs: quality-package
     if: github.event_name == 'push'
-    uses: prompt-edu/.github/.github/workflows/release.yml@main
+    uses: prompt-edu/.github/.github/workflows/release.yml@v0.0.1
     with:
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
       build-command: yarn build
@@ -183,7 +197,7 @@ permissions:
 
 jobs:
   release:
-    uses: prompt-edu/.github/.github/workflows/release.yml@main
+    uses: prompt-edu/.github/.github/workflows/release.yml@v0.0.1
     with:
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
       npm-publish: false
@@ -225,7 +239,7 @@ permissions:
 
 jobs:
   pr-title:
-    uses: prompt-edu/.github/.github/workflows/pr-title.yml@main
+    uses: prompt-edu/.github/.github/workflows/pr-title.yml@v0.0.1
 ```
 
 The `edited` type re-runs the check when only the title changes. No `.releaserc.json` is needed.
