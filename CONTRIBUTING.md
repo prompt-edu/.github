@@ -100,7 +100,7 @@ chore(deps): update biome to v2
 
 ### Types and Releases
 
-Repositories with automated releases (e.g. prompt-lib, prompt-shared-state and prompt-sdk) use semantic-release, which creates a release on every merge to `main` that contains a releasing commit. The type decides the version bump:
+Repositories with automated releases (e.g. prompt-lib, prompt-shared-state, prompt-sdk and this `.github` repository) use semantic-release, which creates a release on every merge to `main` that contains a releasing commit. The type decides the version bump:
 
 | Type       | Use for                                                    | Release                     |
 | ---------- | ---------------------------------------------------------- | --------------------------- |
@@ -122,7 +122,7 @@ A `revert` releases a patch only if the commit message contains `This reverts co
 
 **Dependency updates** from Renovate follow the same rules: updates of runtime dependencies are titled `fix(deps): ...` and release a patch, while updates of dev dependencies and GitHub Actions are titled `chore(deps): ...` and release nothing.
 
-Maintainers can find out how a repository adopts the shared PR title check and release workflow in [Reusable Workflows](./docs/reusable-workflows.md).
+Maintainers can find out how a repository adopts the shared PR title check and release workflow in [Reusable Workflows](./docs/reusable-workflows.md). Callers pin a release tag of the workflows (e.g. `@v0.0.1`), not `@main`, and Renovate keeps the tag current.
 
 ---
 
